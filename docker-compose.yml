@@ -1,0 +1,48 @@
+version: '3.9'
+
+services:
+  issuer:
+    build:
+      context: .
+      dockerfile: issuer/Dockerfile
+    ports:
+      - "8001:8001"
+    env_file:
+      - .env
+    volumes:
+      - ./shared:/app/shared
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  verifier:
+    build:
+      context: .
+      dockerfile: verifier/Dockerfile
+    ports:
+      - "8002:8002"
+    env_file:
+      - .env
+    volumes:
+      - ./shared:/app/shared
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_ISSUER_URL=http://localhost:8001
+      - NEXT_PUBLIC_VERIFIER_URL=http://localhost:8002
+    depends_on:
+      - issuer
+      - verifier
